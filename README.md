@@ -201,6 +201,13 @@ O SAST também cobre `scripts/*.mjs`. Há exceções pontuais documentadas para 
 
 Workflow: [`.github/workflows/monitor.yml`](.github/workflows/monitor.yml), disponível em [Actions → Monitoramento](https://github.com/mrmutthy/guia-turistico/actions/workflows/monitor.yml).
 
+Evidências verificadas em 28/11/2026:
+
+- [Execução automática após o deploy: aplicação disponível e busca funcional](https://github.com/mrmutthy/guia-turistico/actions/runs/46152541294).
+- [Demonstração de indisponibilidade: HTTP 404 nas três tentativas e job reprovado](https://github.com/mrmutthy/guia-turistico/actions/runs/46152452763). A falha foi provocada somente pelo caminho inexistente; a página principal continuou publicada.
+
+As duas execuções armazenaram o artefato de diagnóstico. O agendamento está ativo; a execução automática acima foi disparada por `workflow_run` após o CI/deploy, e a demonstração de falha por `workflow_dispatch`.
+
 O monitor acessa a aplicação já publicada; ele não gera build nem publica outra versão. Utiliza Playwright com Chromium em um contexto novo, sem login, cookies salvos ou token da Vercel. A URL padrão é [guia-turistico-ecru.vercel.app](https://guia-turistico-ecru.vercel.app/).
 
 Execuções automáticas:
@@ -255,6 +262,9 @@ Consultar o histórico em [Pull Requests](https://github.com/mrmutthy/guia-turis
 - [Falha controlada de SAST: job de build bloqueado](https://github.com/mrmutthy/guia-turistico/actions/runs/46150189288).
 - [PR #3: integração do deploy na Vercel](https://github.com/mrmutthy/guia-turistico/pull/3).
 - [Execução completa aprovada, incluindo o deploy na Vercel](https://github.com/mrmutthy/guia-turistico/actions/runs/46151666228).
+- [PR #5: monitoramento periódico e funcional](https://github.com/mrmutthy/guia-turistico/pull/5).
+- [Monitoramento automático aprovado após o deploy](https://github.com/mrmutthy/guia-turistico/actions/runs/46152541294).
+- [Monitoramento reprovado na demonstração controlada de HTTP 404](https://github.com/mrmutthy/guia-turistico/actions/runs/46152452763).
 
 Na branch do PR, uma alteração temporária fez o teste esperar sete atrações, quando o guia contém seis. A execução falhou na etapa de testes e ignorou tanto o build quanto o upload do build. O teste foi restaurado antes da integração à `main`; o histórico das execuções permite comparar a falha com a correção.
 
