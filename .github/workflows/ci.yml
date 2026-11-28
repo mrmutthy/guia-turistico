@@ -110,6 +110,9 @@ jobs:
       - name: Validar o empacotamento do deploy
         run: npm run test:deploy
 
+      - name: Validar a configuração do monitor
+        run: npm run test:monitor
+
       - name: Gerar build de produção
         run: npm run build
 

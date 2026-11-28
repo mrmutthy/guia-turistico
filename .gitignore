@@ -2,6 +2,7 @@ node_modules/
 dist/
 coverage/
 security-reports/
+monitor-reports/
 .vercel/
 .vs/
 .env
