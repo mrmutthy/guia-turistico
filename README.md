@@ -187,9 +187,13 @@ Consultar o histórico em [Pull Requests](https://github.com/mrmutthy/guia-turis
 - [PR #1: configuração do CI](https://github.com/mrmutthy/guia-turistico/pull/1).
 - [Primeira execução aprovada, com build e relatório de cobertura](https://github.com/mrmutthy/guia-turistico/actions/runs/46149379380).
 - [Falha controlada: teste reprovado e build ignorado](https://github.com/mrmutthy/guia-turistico/actions/runs/46149458416).
+- [PR #2: verificações de segurança](https://github.com/mrmutthy/guia-turistico/pull/2).
+- [Falha controlada de SAST: job de build bloqueado](https://github.com/mrmutthy/guia-turistico/actions/runs/46150189288).
 
 Na branch do PR, uma alteração temporária fez o teste esperar sete atrações, quando o guia contém seis. A execução falhou na etapa de testes e ignorou tanto o build quanto o upload do build. O teste foi restaurado antes da integração à `main`; o histórico das execuções permite comparar a falha com a correção.
 
 Os detectores de SAST foram verificados localmente com amostras inseguras de execução dinâmica, HTML e regex; uma amostra React segura foi aprovada. O Gitleaks também reprovou uma amostra sintética criada fora do repositório, sem uso de credenciais reais.
+
+No PR #2, uma função não importada contendo `new Function` provocou a reprovação do SAST. O job inteiro de qualidade e build foi ignorado, comprovando a dependência de segurança. O arquivo de demonstração foi removido antes da integração; nenhum secret foi usado nessa demonstração.
 
 Ainda faltam publicação na Vercel, monitoramento e vídeo final. Adicionar links de execuções e capturas reais à medida que essas etapas forem concluídas.
