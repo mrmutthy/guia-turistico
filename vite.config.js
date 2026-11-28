@@ -3,6 +3,12 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [react()],
+  server: {
+    watch: {
+      // O Visual Studio mantém seus índices bloqueados nesta pasta.
+      ignored: ['**/.vs/**'],
+    },
+  },
   test: {
     environment: 'jsdom',
     setupFiles: './src/test/setup.js',
