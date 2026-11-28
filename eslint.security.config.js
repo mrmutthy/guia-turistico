@@ -4,7 +4,7 @@ import globals from 'globals'
 // SAST dedicado: analisa a árvore sintática, sem executar a aplicação.
 export default [
   {
-    files: ['src/**/*.{js,jsx}'],
+    files: ['src/**/*.{js,jsx}', 'scripts/**/*.mjs'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
@@ -38,5 +38,9 @@ export default [
         },
       ],
     },
+  },
+  {
+    files: ['scripts/**/*.mjs'],
+    languageOptions: { globals: globals.node },
   },
 ]

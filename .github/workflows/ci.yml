@@ -13,7 +13,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   security:
@@ -107,6 +107,9 @@ jobs:
       - name: Executar testes e validar a cobertura mínima
         run: npm run test:coverage
 
+      - name: Validar o empacotamento do deploy
+        run: npm run test:deploy
+
       - name: Gerar build de produção
         run: npm run build
 
@@ -127,3 +130,40 @@ jobs:
           path: coverage/
           if-no-files-found: error
           retention-days: 14
+
+  deploy:
+    name: Publicar na Vercel
+    needs: quality-and-build
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: vercel-production
+      cancel-in-progress: false
+
+    steps:
+      - name: Obter o script de publicação
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Baixar o build aprovado nesta execução
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: guia-turistico-${{ github.sha }}
+          path: dist/
+
+      - name: Publicar o artefato na Vercel
+        id: publish
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_TEAM_SLUG: ${{ vars.VERCEL_TEAM_SLUG }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: node scripts/deploy-vercel.mjs
