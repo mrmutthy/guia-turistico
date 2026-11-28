@@ -9,7 +9,7 @@ Guia turístico de Paris, França, desenvolvido como uma Single Page Application
 
 ## 1. Sobre o projeto
 
-O objetivo é evoluir uma aplicação pequena junto com um processo de qualidade, segurança, build, entrega e monitoramento. A cidade inicial é Paris; o conteúdo pode ser substituído ou ampliado no arquivo de dados.
+O projeto aplica os conceitos da disciplina de Integração Contínua a uma aplicação Web: versionamento, validação automática, segurança, build, publicação e monitoramento. O guia utiliza Paris como destino e dados locais para manter a aplicação pequena e permitir a demonstração completa do processo de entrega.
 
 ## 2. Serviço proposto
 
@@ -38,10 +38,11 @@ O conteúdo é demonstrativo, com texto editorial. Não há preços ou horários
 - Playwright com Chromium para monitorar a aplicação publicada em navegador real.
 - GitHub Actions para CI/CD e monitoramento; Vercel para hospedagem.
 
-Instale o Node.js 24 LTS com npm. Na pasta do projeto:
+Pré-requisitos: Git e Node.js 24 LTS com npm. Com acesso ao repositório:
 
 ```powershell
-cd C:\sistem\guia-turistico
+git clone https://github.com/mrmutthy/guia-turistico.git
+cd guia-turistico
 npm ci
 npm run dev
 ```
@@ -86,11 +87,9 @@ Busca, categorias, detalhes, mapas e favoritos mantêm o mesmo funcionamento; os
 
 ## 6. Estratégia de branches e versionamento
 
-Repositório: [mrmutthy/guia-turistico](https://github.com/mrmutthy/guia-turistico). O acesso é privado nesta etapa; conceder acesso ao professor quando necessário.
+Repositório: [mrmutthy/guia-turistico](https://github.com/mrmutthy/guia-turistico), com acesso privado. Versão declarada em `package.json`: **0.1.0**.
 
-`main` concentra versões estáveis; mudanças são desenvolvidas em branches curtas (`feat/busca`, `ci/github-actions`, `fix/favoritos`) e integradas por Pull Requests. O CI valida todo PR destinado à `main` e executa novamente após um push na `main`. Usar versões `0.x.y` durante o desenvolvimento e uma tag `v1.0.0` na entrega final.
-
-A versão declarada atualmente em `package.json` é `0.1.0`. A tag `v1.0.0` é uma recomendação de fechamento para quando as alterações finais forem concluídas; ela ainda não foi criada.
+`main` concentra as alterações integradas; o desenvolvimento utiliza branches curtas com prefixos `feat/`, `ci/`, `fix/` e `docs/`. Cada mudança é registrada em commits e integrada por Pull Request após os checks aprovados. O CI valida os PRs destinados à `main` e executa novamente após a integração. Commits e PRs permitem rastrear a evolução e relacionar cada entrega ao código validado.
 
 Exemplo de início de uma mudança:
 
@@ -100,9 +99,7 @@ git pull --ff-only
 git switch -c feat/nova-atracao
 ```
 
-Após editar e validar, criar um commit e enviar a branch com `git push -u origin feat/nova-atracao`; abrir o PR no GitHub e conferir os checks **Segurança das dependências, código e secrets** e **Qualidade, testes e build**. O workflow reprova versões inválidas, mas a exigência de aprovação no merge depende de uma regra de proteção da branch configurada separadamente no GitHub. Não confundir a falha do CI com proteção automática da `main`.
-
-Nesta configuração, o repositório é privado e a conta usa GitHub Free. A [documentação do GitHub](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) limita a proteção de branches em repositórios privados aos planos compatíveis; por isso, não foi ativada uma regra obrigatória de merge. O CI continua reprovando falhas e impedindo a geração do artefato aprovado. No fluxo de trabalho, integrar somente PRs com o check aprovado.
+O envio de uma branch usa `git push -u origin feat/nova-atracao`, seguido da abertura do PR. Os checks são **Segurança das dependências, código e secrets** e **Qualidade, testes e build**. Este repositório privado não possui regra obrigatória de proteção de merge; a integração segue a conferência dos checks. Uma falha no pipeline impede as etapas de build e deploy dependentes, mesmo que o código seja integrado à `main`.
 
 ## 7. Pipeline CI/CD
 
@@ -232,12 +229,12 @@ Configuração em **GitHub → Settings → Secrets and variables → Actions**:
 
 | Tipo | Nome | Valor |
 | --- | --- | --- |
-| Repository secret | `VERCEL_TOKEN` | Token criado na Vercel com acesso à equipe do projeto. Nunca colocar o valor no README ou no chat. |
+| Repository secret | `VERCEL_TOKEN` | Credencial da Vercel com acesso à equipe do projeto, armazenada somente como secret. |
 | Repository variable | `VERCEL_TEAM_SLUG` | `mrmutthys-projects`, correspondente à equipe confirmada no dashboard. |
 | Repository variable opcional | `VERCEL_ORG_ID` | ID da equipe; se definido, dispensa a busca pelo slug. |
 | Repository variable opcional | `VERCEL_PROJECT_ID` | ID de um projeto já existente; se definido, o script exige encontrá-lo nessa equipe e não cria outro. |
 
-Criar o token em [Vercel → Account settings → Tokens](https://vercel.com/account/tokens), escolher a equipe correspondente e uma expiração adequada. Copiar diretamente para o secret do GitHub. O token fica somente no secret e é passado por variável de ambiente à etapa de publicação; não é colocado nos arquivos enviados à Vercel. O nome da equipe e os IDs não são credenciais.
+Para reproduzir o deploy em outra conta, criar uma credencial em [Vercel → Account settings → Tokens](https://vercel.com/account/tokens), com acesso à equipe correspondente, e cadastrá-la como `VERCEL_TOKEN` nos secrets do repositório. O workflow a disponibiliza por variável de ambiente somente à etapa de publicação. A credencial não integra o código nem os arquivos enviados à Vercel. O slug da equipe e os IDs são configurações, não credenciais.
 
 O arquivo `vercel.json` desativa os deployments automáticos por integração Git para evitar uma publicação paralela antes dos checks. Este fluxo não exige conectar o repositório à integração Git da Vercel. A publicação é feita pelo GitHub Actions após a integração do PR à `main`. A URL aparece nos logs da etapa e no resumo da execução quando a API confirma o estado `READY`.
 
@@ -259,7 +256,7 @@ Evidências verificadas em 28/11/2026:
 
 As execuções armazenaram o artefato de diagnóstico. O agendamento está ativo; as verificações automáticas acima foram disparadas por `workflow_run` após o CI/deploy, e a demonstração de falha por `workflow_dispatch`.
 
-Na conferência de 28/11/2026, ainda não havia execução com o evento `schedule` no histórico. Antes da entrega, confirmar o primeiro disparo pelo cron e registrar seu link; as evidências acima já comprovam as verificações após deploy e a identificação de falha, mas não devem ser apresentadas como execuções disparadas pelo cron.
+Os eventos de cada execução são identificados no histórico do Actions. O agendamento periódico está definido em `schedule`; as evidências listadas acima correspondem aos gatilhos pós-deploy e manual.
 
 O monitor acessa a aplicação já publicada; ele não gera build nem publica outra versão. Utiliza Playwright com Chromium em um contexto novo, sem login, cookies salvos ou token da Vercel. A URL padrão é [guia-turistico-ecru.vercel.app](https://guia-turistico-ecru.vercel.app/).
 
@@ -304,7 +301,7 @@ No Linux do Actions, `npm run monitor:install` instala também as dependências 
 
 Não utilizado, conforme o escopo escolhido. É bônus opcional no enunciado.
 
-## 15. Evidências e próximos passos
+## 15. Evidências
 
 Consultar o histórico em [Pull Requests](https://github.com/mrmutthy/guia-turistico/pulls?q=is%3Apr) e as execuções em [GitHub Actions](https://github.com/mrmutthy/guia-turistico/actions/workflows/ci.yml). Acesso restrito aos colaboradores do repositório.
 
@@ -328,11 +325,4 @@ Os detectores de SAST foram verificados localmente com amostras inseguras de exe
 
 No PR #2, uma função não importada contendo `new Function` provocou a reprovação do SAST. O job inteiro de qualidade e build foi ignorado, comprovando a dependência de segurança. O arquivo de demonstração foi removido antes da integração; nenhum secret foi usado nessa demonstração.
 
-O monitoramento periódico está implementado no workflow separado. Para concluir a entrega:
-
-- [ ] Preparar e gravar o vídeo, mostrando a aplicação, um PR, os checks aprovados, uma falha bloqueando o build, o artefato utilizado no deploy e o monitoramento disponível/indisponível.
-- [ ] Explicar no vídeo as ferramentas escolhidas, os arquivos do build e a diferença entre validar uma versão nova (CI/CD) e verificar a versão já publicada (monitoramento).
-- [ ] Garantir que o professor consiga consultar o repositório privado, os PRs, as execuções e os artefatos.
-- [ ] Confirmar uma execução do evento `schedule` e acrescentar sua evidência à seção 13.
-
-Como fechamento recomendado, definir a versão final e criar a tag `v1.0.0` quando as alterações forem encerradas. Salvar os relatórios e as capturas importantes antes de expirarem: os artefatos de build, cobertura, segurança e monitoramento têm retenção de 14 dias. A duração, o formato e o prazo do vídeo devem seguir as orientações do professor; não foram especificados no enunciado recebido para este projeto.
+Os artefatos de build, cobertura, segurança e monitoramento ficam disponíveis por 14 dias nas respectivas execuções do GitHub Actions. Os registros permitem identificar o commit validado, consultar os relatórios e comparar execuções aprovadas com as demonstrações controladas de falha.
