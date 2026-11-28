@@ -2,11 +2,12 @@ import js from '@eslint/js'
 import globals from 'globals'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
+import security from 'eslint-plugin-security'
 
 export default [
   { ignores: ['dist/**', 'coverage/**', 'security-reports/**', 'node_modules/**', '.vs/**'] },
   {
-    files: ['**/*.{js,jsx}'],
+    files: ['**/*.{js,jsx,mjs}'],
     ...js.configs.recommended,
     languageOptions: {
       ecmaVersion: 'latest',
@@ -21,5 +22,11 @@ export default [
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z]' }],
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
     },
+  },
+  {
+    files: ['scripts/**/*.mjs'],
+    languageOptions: { globals: globals.node },
+    plugins: { security },
+    rules: { ...security.configs.recommended.rules },
   },
 ]

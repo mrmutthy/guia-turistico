@@ -84,6 +84,7 @@ Fluxo implementado:
 
 ```text
 Commit/PR → Dependências + SAST + Secrets → Lint → Testes + cobertura ≥ 80% → Build → Artefatos
+Push na main → etapas acima aprovadas → Deploy do artefato na Vercel
 ```
 
 - O job `security` instala as dependências com `npm ci --ignore-scripts`, verifica dependências, executa SAST e procura secrets no histórico Git.
@@ -91,13 +92,16 @@ Commit/PR → Dependências + SAST + Secrets → Lint → Testes + cobertura ≥
 - `npm ci --ignore-scripts` instala as versões do lockfile, falha se ele estiver incompatível com `package.json` e não executa scripts de instalação das dependências.
 - `npm run lint -- --max-warnings=0` reprova erros e avisos de lint.
 - `npm run test:coverage` reprova testes com falha ou cobertura abaixo do limite.
+- `npm run test:deploy` verifica o empacotamento e a preservação dos bytes do build.
 - `npm run build` gera `dist/` somente após as validações anteriores.
 - O build aprovado e o relatório de cobertura são armazenados por 14 dias na execução do Actions. Quando disponível, o relatório de cobertura também é preservado após uma falha, para diagnóstico; isso não aprova o job.
-- O workflow tem timeout de 15 minutos e cancela uma execução antiga quando uma nova atualização chega à mesma branch/PR.
+- Os jobs de validação têm timeout de 15 minutos. Execuções antigas de PR são canceladas quando o PR muda. Na `main`, uma execução em andamento não é cancelada por um novo push, evitando interromper uma publicação iniciada.
 
 As actions oficiais estão fixadas por SHA de commit, com a versão documentada ao lado. O token do job tem apenas `contents: read`; não são necessários secrets pessoais para este CI. O checkout não mantém credenciais de escrita.
 
-**Ainda pendentes:** deploy na Vercel e monitoramento. O deploy de produção deverá depender do sucesso das validações; este workflow ainda não publica a aplicação.
+O job `deploy` depende de `quality-and-build`, que depende de `security`. Executa somente em push na `main` ou execução manual na `main`; Pull Requests validam o código e não publicam. Baixa o artefato `guia-turistico-<SHA>` desta execução e envia os arquivos à API da Vercel, sem outro build. A credencial de publicação só é disponibilizada à etapa de deploy.
+
+**Configuração externa necessária para a primeira publicação:** autenticação da Vercel e secret `VERCEL_TOKEN` no GitHub. Sem essa credencial, o deploy falha com uma mensagem explícita. O monitoramento periódico será acrescentado depois da publicação.
 
 ## 8. Testes automatizados
 
@@ -164,13 +168,32 @@ npm run preview
 
 `npm run build` produz `dist/`, com `index.html` e arquivos JavaScript/CSS em `assets/`. `npm run preview` permite verificar esse build localmente. `dist/` não é versionado; o CI o produz e armazena como artefato `guia-turistico-<SHA>`, associado ao commit validado. O relatório é salvo como `cobertura-<SHA>`.
 
-Para baixar: abrir **Actions → CI → execução → Artifacts** e selecionar o arquivo desejado. O download exige login e acesso ao repositório privado. A integração com a Vercel também deverá documentar a saída de deploy gerada pela CLI, se usado o fluxo de publicação prebuilt.
+Para baixar: abrir **Actions → CI → execução → Artifacts** e selecionar o arquivo desejado. O download exige login e acesso ao repositório privado. O deploy baixa esse mesmo artefato em `dist/`; não utiliza uma segunda compilação ou a saída de outro workflow.
 
 ## 12. Deploy
 
-Destino escolhido: **Vercel**, com preset Vite, comando de build `npm run build` e diretório de saída `dist`.
+Destino escolhido: **Vercel**. O Vite compila a aplicação no CI; a Vercel recebe somente os arquivos estáticos aprovados de `dist/`.
 
-**Pendente:** configurar a Vercel e publicar pelo fluxo controlado pelo CI. Não existe URL pública nesta etapa. A aplicação usa uma página com âncoras, sem rotas que exijam regras adicionais de reescrita.
+O script `scripts/deploy-vercel.mjs` utiliza a [API oficial de deployments](https://vercel.com/docs/rest-api/deployments/create-a-new-deployment) com o Node.js 24, sem bibliotecas adicionais. O primeiro deploy cria o projeto `guia-turistico` na equipe configurada se ele ainda não existir; os seguintes usam o mesmo projeto. O projeto publica arquivos estáticos com comandos de instalação/build vazios, porque a compilação já ocorreu no GitHub Actions.
+
+Configuração em **GitHub → Settings → Secrets and variables → Actions**:
+
+| Tipo | Nome | Valor |
+| --- | --- | --- |
+| Repository secret | `VERCEL_TOKEN` | Token criado na Vercel com acesso à equipe do projeto. Nunca colocar o valor no README ou no chat. |
+| Repository variable | `VERCEL_TEAM_SLUG` | `mrmutthys-projects`, correspondente à equipe confirmada no dashboard. |
+| Repository variable opcional | `VERCEL_ORG_ID` | ID da equipe; se definido, dispensa a busca pelo slug. |
+| Repository variable opcional | `VERCEL_PROJECT_ID` | ID de um projeto já existente; se definido, o script exige encontrá-lo nessa equipe e não cria outro. |
+
+Criar o token em [Vercel → Account settings → Tokens](https://vercel.com/account/tokens), escolher a equipe correspondente e uma expiração adequada. Copiar diretamente para o secret do GitHub. O token fica somente no secret e é passado por variável de ambiente à etapa de publicação; não é colocado nos arquivos enviados à Vercel. O nome da equipe e os IDs não são credenciais.
+
+O arquivo `vercel.json` desativa os deployments automáticos por integração Git para evitar uma publicação paralela antes dos checks. Este fluxo não exige conectar o repositório à integração Git da Vercel. A publicação é feita pelo GitHub Actions após a integração do PR à `main`. A URL aparece nos logs da etapa e no resumo da execução quando a API confirma o estado `READY`.
+
+O script só envia arquivos dentro de `dist/`, rejeita links simbólicos e limita o payload inline a 4 MiB, suficiente para a versão inicial. Se o projeto crescer, adaptar o envio para a API de upload por arquivo. `npm run test:deploy` executa três testes locais que conferem a preservação do build, a ausência de arquivos externos e as falhas de configuração. Esses testes não publicam nem usam tokens.
+
+O SAST também cobre `scripts/*.mjs`. Há exceções pontuais documentadas para operações de arquivos cujos caminhos são gerados pelo build, pelo runner ou pelos próprios testes; as demais regras permanecem ativas.
+
+**Situação desta etapa:** código preparado; a primeira publicação depende do cadastro do token e da execução do workflow na `main`. A aplicação usa uma página com âncoras, sem rotas que exijam regras adicionais de reescrita. O acesso público e a URL final devem ser conferidos após o primeiro deploy.
 
 ## 13. Monitoramento e observabilidade
 

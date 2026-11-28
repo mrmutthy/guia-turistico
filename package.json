@@ -7,9 +7,11 @@
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
+    "deploy:production": "node scripts/deploy-vercel.mjs",
+    "test:deploy": "node --test scripts/deploy-vercel.check.mjs",
     "lint": "eslint .",
     "security:dependencies": "npm audit --audit-level=high --include=dev",
-    "security:code": "eslint --config eslint.security.config.js src --max-warnings=0",
+    "security:code": "eslint --config eslint.security.config.js src scripts --max-warnings=0",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage"
