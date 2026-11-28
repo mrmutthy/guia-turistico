@@ -5,7 +5,7 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import security from 'eslint-plugin-security'
 
 export default [
-  { ignores: ['dist/**', 'coverage/**', 'security-reports/**', 'node_modules/**', '.vs/**'] },
+  { ignores: ['dist/**', 'coverage/**', 'security-reports/**', 'monitor-reports/**', 'node_modules/**', '.vs/**'] },
   {
     files: ['**/*.{js,jsx,mjs}'],
     ...js.configs.recommended,

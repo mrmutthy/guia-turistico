@@ -1,0 +1,66 @@
+name: Monitoramento
+
+on:
+  schedule:
+    # UTC: 03:17, 09:17, 15:17 e 21:17; Brasília: 00:17, 06:17, 12:17 e 18:17.
+    - cron: '17 3,9,15,21 * * *'
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'URL do guia a verificar (use um caminho inexistente para demonstrar falha)'
+        required: false
+        default: 'https://guia-turistico-ecru.vercel.app/'
+        type: string
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: monitoramento-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  health-check:
+    name: Verificar aplicação publicada
+    # Um CI reprovado não entrega uma versão nova; o agendamento segue independente.
+    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+
+    steps:
+      - name: Obter o monitor da branch principal
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Configurar Node.js e cache do npm
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Instalar dependências sem scripts de instalação
+        run: npm ci --ignore-scripts
+
+      - name: Instalar Chromium e dependências do sistema
+        run: npm run monitor:install
+
+      - name: Verificar HTTP, renderização e busca
+        env:
+          MONITOR_URL: ${{ inputs.url || 'https://guia-turistico-ecru.vercel.app/' }}
+        run: npm run monitor
+
+      - name: Armazenar diagnóstico do monitor
+        if: ${{ !cancelled() && hashFiles('monitor-reports/**') != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: monitoramento-${{ github.run_id }}
+          path: monitor-reports/
+          if-no-files-found: error
+          retention-days: 14

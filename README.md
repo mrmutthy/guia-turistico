@@ -103,7 +103,7 @@ As actions oficiais estão fixadas por SHA de commit, com a versão documentada 
 
 O job `deploy` depende de `quality-and-build`, que depende de `security`. Executa somente em push na `main` ou execução manual na `main`; Pull Requests validam o código e não publicam. Baixa o artefato `guia-turistico-<SHA>` desta execução e envia os arquivos à API da Vercel, sem outro build. A credencial de publicação só é disponibilizada à etapa de deploy.
 
-**Configuração externa concluída:** equipe da Vercel identificada por `VERCEL_TEAM_SLUG` e credencial cadastrada como secret `VERCEL_TOKEN` no GitHub. Sem essa credencial, o deploy falha com uma mensagem explícita. O monitoramento periódico será acrescentado na próxima etapa.
+**Configuração externa concluída:** equipe da Vercel identificada por `VERCEL_TEAM_SLUG` e credencial cadastrada como secret `VERCEL_TOKEN` no GitHub. Sem essa credencial, o deploy falha com uma mensagem explícita. O monitoramento periódico é um workflow separado, descrito na seção 13.
 
 ## 8. Testes automatizados
 
@@ -199,7 +199,46 @@ O SAST também cobre `scripts/*.mjs`. Há exceções pontuais documentadas para 
 
 ## 13. Monitoramento e observabilidade
 
-**Pendente:** workflow agendado que acessa a URL pública e registra sucesso/falha no GitHub Actions. Como a aplicação depende de JavaScript, validar apenas HTTP 200 não comprova que o React renderizou: o monitor deverá também abrir a página em navegador e verificar um conteúdo ou fluxo esperado. Demonstrar ao menos uma execução no README e no vídeo.
+Workflow: [`.github/workflows/monitor.yml`](.github/workflows/monitor.yml), disponível em [Actions → Monitoramento](https://github.com/mrmutthy/guia-turistico/actions/workflows/monitor.yml).
+
+O monitor acessa a aplicação já publicada; ele não gera build nem publica outra versão. Utiliza Playwright com Chromium em um contexto novo, sem login, cookies salvos ou token da Vercel. A URL padrão é [guia-turistico-ecru.vercel.app](https://guia-turistico-ecru.vercel.app/).
+
+Execuções automáticas:
+
+- A cada seis horas: **00h17, 06h17, 12h17 e 18h17 no horário de Brasília**. O cron `17 3,9,15,21 * * *` usa UTC.
+- Após um CI bem-sucedido na `main`, iniciado por push ou execução manual, quando o deploy já foi concluído.
+- Manualmente em **Actions → Monitoramento → Run workflow**, usando a branch `main`.
+
+O [agendamento do GitHub](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) usa a branch padrão e pode sofrer atrasos em períodos de carga. Este é um monitor periódico para o projeto acadêmico; o horário de execução não é uma garantia de detecção imediata. As execuções usam os minutos de Actions disponíveis no plano da conta.
+
+Em cada verificação, `scripts/monitor.mjs`:
+
+1. Abre a URL pública e exige HTTP 200.
+2. Confere o título, a seção de atrações e o Louvre renderizados pelo React.
+3. Pesquisa `louvre`, exige exatamente um resultado e verifica a atração esperada.
+4. Limpa os filtros e exige o retorno da lista inicial.
+5. Confere se ocorreram erros de JavaScript na página.
+
+Em caso de falha, tenta novamente até **três tentativas**, com cinco segundos entre elas. Se alguma tentativa passar, o job termina aprovado e o relatório mantém o histórico das anteriores. Se todas falharem, o script encerra com código diferente de zero e o workflow fica vermelho. Falhas de configuração/instalação também reprovam a execução.
+
+Como consultar o resultado:
+
+- **Histórico do Actions:** cada execução tem status aprovado/reprovado e logs das tentativas.
+- **Resumo da execução:** disponibilidade/funcionamento, URL, data/hora em UTC e número de tentativas.
+- **Artefato `monitoramento-<ID da execução>`**, guardado por 14 dias: `result.json` com diagnóstico e capturas de tela das falhas, quando o navegador conseguir produzi-las. Uma falha na instalação do navegador pode ocorrer antes de haver relatório; nesse caso, consultar o log da etapa reprovada.
+
+O workflow possui `contents: read`, não recebe secrets e tem timeout de oito minutos. O gatilho `workflow_run` utiliza o código da `main`, ignora CI de PRs e não executa código ou artefatos fornecidos por outra execução. Os três testes de `npm run test:monitor` verificam a URL padrão, a restrição ao domínio do guia e a rejeição de credenciais/parâmetros. O CI também executa esses testes antes do build.
+
+Para demonstrar indisponibilidade sem tirar a aplicação do ar, executar manualmente com a URL `https://guia-turistico-ecru.vercel.app/monitoramento-indisponivel`. O caminho não existe e deve reprovar o monitor. Depois executar com a URL padrão e comparar os resultados. A opção de URL aceita somente o domínio HTTPS deste guia e não permite credenciais, parâmetros ou fragmentos.
+
+Para reproduzir no PC, depois de instalar as dependências:
+
+```powershell
+npm.cmd exec -- playwright install chromium
+npm.cmd run monitor
+```
+
+No Linux do Actions, `npm run monitor:install` instala também as dependências do sistema. Não é necessário instalar o navegador no PC para o monitor agendado funcionar. Não há criação automática de Issues ou serviço externo de notificações; consultar o Actions e as preferências de notificações da própria conta GitHub.
 
 ## 14. Docker
 
@@ -223,4 +262,4 @@ Os detectores de SAST foram verificados localmente com amostras inseguras de exe
 
 No PR #2, uma função não importada contendo `new Function` provocou a reprovação do SAST. O job inteiro de qualidade e build foi ignorado, comprovando a dependência de segurança. O arquivo de demonstração foi removido antes da integração; nenhum secret foi usado nessa demonstração.
 
-Ainda faltam monitoramento periódico e vídeo final. Adicionar links de execuções e capturas reais à medida que essas etapas forem concluídas.
+O monitoramento periódico está implementado no workflow separado. A demonstração do vídeo final ainda precisa ser preparada; usar as execuções e os artefatos reais como evidência.

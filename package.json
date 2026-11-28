@@ -9,6 +9,9 @@
     "preview": "vite preview --host 127.0.0.1",
     "deploy:production": "node scripts/deploy-vercel.mjs",
     "test:deploy": "node --test scripts/deploy-vercel.check.mjs",
+    "monitor": "node scripts/monitor.mjs",
+    "monitor:install": "playwright install --with-deps chromium",
+    "test:monitor": "node --test scripts/monitor.check.mjs",
     "lint": "eslint .",
     "security:dependencies": "npm audit --audit-level=high --include=dev",
     "security:code": "eslint --config eslint.security.config.js src scripts --max-warnings=0",
@@ -33,6 +36,7 @@
     "eslint-plugin-security": "4.2.1",
     "globals": "^17.14.0",
     "jsdom": "^27.2.0",
+    "playwright": "1.65.1",
     "vite": "^7.2.0",
     "vitest": "^4.0.0"
   }
