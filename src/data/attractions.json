@@ -1,0 +1,74 @@
+[
+  {
+    "id": "torre-eiffel",
+    "name": "Torre Eiffel",
+    "category": "Monumentos",
+    "neighborhood": "Champ de Mars",
+    "address": "5 Avenue Anatole France, Paris, França",
+    "description": "Um dos símbolos de Paris, com uma estrutura de ferro que faz parte da paisagem da cidade.",
+    "details": "Inclua uma caminhada pelo Champ de Mars para observar a torre de diferentes ângulos. Para visitar os andares, consulte as condições e a disponibilidade diretamente no site oficial.",
+    "visitTip": "Combine o passeio com uma caminhada às margens do Sena.",
+    "website": "https://www.toureiffel.paris/",
+    "symbol": "01"
+  },
+  {
+    "id": "museu-louvre",
+    "name": "Museu do Louvre",
+    "category": "Museus",
+    "neighborhood": "Centro de Paris",
+    "address": "Rue de Rivoli, Paris, França",
+    "description": "Arte, história e uma pirâmide de vidro marcante no pátio de um antigo palácio.",
+    "details": "Escolha previamente as coleções que mais interessam a você para organizar o percurso. Consulte o site oficial para informações de acesso e reservas.",
+    "visitTip": "Separe um período do roteiro para explorar as coleções com calma.",
+    "website": "https://www.louvre.fr/",
+    "symbol": "02"
+  },
+  {
+    "id": "jardim-luxemburgo",
+    "name": "Jardim de Luxemburgo",
+    "category": "Natureza",
+    "neighborhood": "Quartier Latin",
+    "address": "Jardin du Luxembourg, Paris, França",
+    "description": "Jardins, caminhos arborizados e cadeiras para fazer uma pausa entre os passeios.",
+    "details": "Uma opção para caminhar e aproveitar os espaços ao ar livre. Consulte as regras e os horários de abertura antes da visita.",
+    "visitTip": "Reserve um tempo para descansar e observar os jardins.",
+    "website": "https://jardin.senat.fr/",
+    "symbol": "03"
+  },
+  {
+    "id": "montmartre",
+    "name": "Montmartre",
+    "category": "Bairros e passeios",
+    "neighborhood": "Montmartre",
+    "address": "Place du Tertre, Paris, França",
+    "description": "Ruas em ladeiras, atmosfera artística e lugares para conhecer Paris a pé.",
+    "details": "Explore as ruas do bairro e os arredores da Place du Tertre. O trajeto pode incluir escadas e subidas; planeje o percurso de acordo com suas necessidades.",
+    "visitTip": "Use calçados confortáveis para explorar as ladeiras.",
+    "website": "https://parisjetaime.com/",
+    "symbol": "04"
+  },
+  {
+    "id": "museu-orsay",
+    "name": "Museu d’Orsay",
+    "category": "Museus",
+    "neighborhood": "Saint-Thomas-d’Aquin",
+    "address": "Esplanade Valéry Giscard d’Estaing, Paris, França",
+    "description": "Um museu instalado em uma antiga estação, conhecido por suas coleções de arte.",
+    "details": "Observe tanto as obras quanto a arquitetura do edifício. Consulte exposições, horários e condições de visita no site oficial.",
+    "visitTip": "Escolha as coleções de interesse antes de montar seu percurso.",
+    "website": "https://www.musee-orsay.fr/",
+    "symbol": "05"
+  },
+  {
+    "id": "arco-triunfo",
+    "name": "Arco do Triunfo",
+    "category": "Monumentos",
+    "neighborhood": "Champs-Élysées",
+    "address": "Place Charles de Gaulle, Paris, França",
+    "description": "Monumento histórico em uma das perspectivas mais conhecidas da cidade.",
+    "details": "Inclua o monumento em um passeio pela região da Champs-Élysées. Utilize os acessos destinados a pedestres e consulte o site oficial para planejar a visita.",
+    "visitTip": "Planeje o acesso pela passagem de pedestres indicada no local.",
+    "website": "https://www.paris-arc-de-triomphe.fr/",
+    "symbol": "06"
+  }
+]
