@@ -1,10 +1,11 @@
 # Explora Paris
 
 [![CI](https://github.com/mrmutthy/guia-turistico/actions/workflows/ci.yml/badge.svg)](https://github.com/mrmutthy/guia-turistico/actions/workflows/ci.yml)
+[![Monitoramento](https://github.com/mrmutthy/guia-turistico/actions/workflows/monitor.yml/badge.svg)](https://github.com/mrmutthy/guia-turistico/actions/workflows/monitor.yml)
 
 **Aplicação publicada:** [Explora Paris](https://guia-turistico-ecru.vercel.app/).
 
-Guia turístico de Paris, França, desenvolvido como uma Single Page Application (SPA) para o trabalho de Integração Contínua. A aplicação tem interface simples, dados locais, testes e um pipeline de CI. Sem TypeScript, backend ou Docker.
+Guia turístico de Paris, França, desenvolvido como uma Single Page Application (SPA) para o trabalho de Integração Contínua. A aplicação utiliza React com JavaScript, interface responsiva, dados locais e um processo automatizado de segurança, qualidade, testes, build, deploy e monitoramento. Sem TypeScript, backend ou Docker.
 
 ## 1. Sobre o projeto
 
@@ -32,7 +33,10 @@ O conteúdo é demonstrativo, com texto editorial. Não há preços ou horários
 - Vite para desenvolvimento e build.
 - CSS sem framework visual.
 - Vitest, React Testing Library e jsdom para testes.
-- ESLint para análise estática e regras de React Hooks.
+- Runner nativo do Node.js para testes de empacotamento do deploy e configuração do monitor.
+- ESLint e eslint-plugin-security para qualidade e SAST.
+- Playwright com Chromium para monitorar a aplicação publicada em navegador real.
+- GitHub Actions para CI/CD e monitoramento; Vercel para hospedagem.
 
 Instale o Node.js 24 LTS com npm. Na pasta do projeto:
 
@@ -47,15 +51,27 @@ Abra a URL indicada no terminal (normalmente `http://127.0.0.1:5173`). Para ence
 ## 5. Arquitetura
 
 ```text
+.github/workflows/
+  ci.yml                         # Segurança, qualidade, testes, build e deploy
+  monitor.yml                    # Verificação periódica da aplicação publicada
+public/images/                   # Fotografias servidas pela aplicação
+scripts/
+  deploy-vercel.mjs               # Publicação do artefato aprovado pela API da Vercel
+  deploy-vercel.check.mjs         # Testes do empacotamento do deploy
+  monitor.mjs                    # Health check funcional com Playwright
+  monitor.check.mjs              # Testes de configuração e restrição da URL
 src/
-  App.jsx                       # Estado, filtros e composição da página
-  main.jsx                      # Inicialização do React
-  styles.css                    # Estilos e regras responsivas
-  components/AttractionCard.jsx # Cartão e detalhes de uma atração
-  data/attractions.json         # Conteúdo local do guia
-  utils/attractions.js          # Busca e filtros
-  utils/favorites.js            # Persistência dos favoritos
-  test/setup.js                 # Preparação do ambiente de testes
+  App.jsx                        # Estado da busca, filtros e favoritos
+  main.jsx                       # Inicialização do React
+  styles.css                     # Estilos e regras responsivas
+  components/GuidePage.jsx        # Composição visual da página
+  components/AttractionCard.jsx   # Cartão e detalhes de uma atração
+  components/Icon.jsx             # Ícones em SVG
+  data/attractions.json           # Conteúdo local do guia
+  data/photo-credits.json         # Fontes, autores e licenças das fotografias
+  utils/attractions.js            # Busca e filtros
+  utils/favorites.js              # Persistência dos favoritos
+  test/setup.js                  # Preparação dos testes da aplicação
 ```
 
 Para adicionar um lugar, inclua um objeto em `src/data/attractions.json` com um `id` exclusivo. As categorias e contagens são calculadas a partir dos dados.
@@ -73,6 +89,8 @@ Busca, categorias, detalhes, mapas e favoritos mantêm o mesmo funcionamento; os
 Repositório: [mrmutthy/guia-turistico](https://github.com/mrmutthy/guia-turistico). O acesso é privado nesta etapa; conceder acesso ao professor quando necessário.
 
 `main` concentra versões estáveis; mudanças são desenvolvidas em branches curtas (`feat/busca`, `ci/github-actions`, `fix/favoritos`) e integradas por Pull Requests. O CI valida todo PR destinado à `main` e executa novamente após um push na `main`. Usar versões `0.x.y` durante o desenvolvimento e uma tag `v1.0.0` na entrega final.
+
+A versão declarada atualmente em `package.json` é `0.1.0`. A tag `v1.0.0` é uma recomendação de fechamento para quando as alterações finais forem concluídas; ela ainda não foi criada.
 
 Exemplo de início de uma mudança:
 
@@ -103,11 +121,12 @@ Push na main → etapas acima aprovadas → Deploy do artefato na Vercel
 - `npm run lint -- --max-warnings=0` reprova erros e avisos de lint.
 - `npm run test:coverage` reprova testes com falha ou cobertura abaixo do limite.
 - `npm run test:deploy` verifica o empacotamento e a preservação dos bytes do build.
+- `npm run test:monitor` verifica a URL padrão e as restrições de configuração do monitor.
 - `npm run build` gera `dist/` somente após as validações anteriores.
 - O build aprovado e o relatório de cobertura são armazenados por 14 dias na execução do Actions. Quando disponível, o relatório de cobertura também é preservado após uma falha, para diagnóstico; isso não aprova o job.
 - Os jobs de validação têm timeout de 15 minutos. Execuções antigas de PR são canceladas quando o PR muda. Na `main`, uma execução em andamento não é cancelada por um novo push, evitando interromper uma publicação iniciada.
 
-As actions oficiais estão fixadas por SHA de commit, com a versão documentada ao lado. O token do job tem apenas `contents: read`; não são necessários secrets pessoais para este CI. O checkout não mantém credenciais de escrita.
+As actions oficiais estão fixadas por SHA de commit, com a versão documentada ao lado. O `GITHUB_TOKEN` dos jobs tem apenas `contents: read`, e o checkout não mantém credenciais de escrita. Os jobs de segurança, qualidade e testes não precisam de tokens pessoais; a etapa de deploy utiliza separadamente o secret `VERCEL_TOKEN` para publicar na Vercel.
 
 O job `deploy` depende de `quality-and-build`, que depende de `security`. Executa somente em push na `main` ou execução manual na `main`; Pull Requests validam o código e não publicam. Baixa o artefato `guia-turistico-<SHA>` desta execução e envia os arquivos à API da Vercel, sem outro build. A credencial de publicação só é disponibilizada à etapa de deploy.
 
@@ -119,9 +138,21 @@ O job `deploy` depende de `quality-and-build`, que depende de `security`. Execut
 npm test
 npm run test:watch
 npm run test:coverage
+npm run test:deploy
+npm run test:monitor
 ```
 
-Os testes verificam busca, filtros combinados, detalhes, links, favoritos após remontagem, dados salvos inválidos e armazenamento bloqueado. O relatório HTML de cobertura é gerado em `coverage/index.html`. O limite mínimo é **80% para linhas, funções, instruções e branches**, definido em `vite.config.js` e aplicado localmente e no CI. Estes testes usam um DOM simulado; testes em navegador real serão acrescentados conforme a etapa de entrega exigir.
+O CI executa **17 testes automatizados**, organizados em três grupos:
+
+| Grupo | Quantidade | Comando | O que verifica |
+| --- | --- | --- | --- |
+| Aplicação | 11 | `npm test` ou `npm run test:coverage` | Busca, filtros combinados, detalhes, links, persistência dos favoritos, dados inválidos e armazenamento bloqueado |
+| Empacotamento do deploy | 3 | `npm run test:deploy` | Arquivos e bytes do build, ausência de arquivos externos e falhas de configuração |
+| Configuração do monitor | 3 | `npm run test:monitor` | URL padrão, restrição ao domínio do guia e rejeição de credenciais/parâmetros |
+
+Os testes da aplicação usam React Testing Library com jsdom. O relatório HTML fica em `coverage/index.html`; o limite mínimo é **80% para linhas, funções, instruções e branches**, aplicado aos arquivos da aplicação selecionados em `vite.config.js`. Os seis testes dos scripts usam o runner nativo do Node.js e não integram esse relatório de cobertura.
+
+A verificação em navegador real já existe no workflow **Monitoramento**: o Chromium acessa a versão publicada e verifica HTTP, renderização, busca e limpeza dos filtros. Ela é executada após o deploy, pelo agendamento ou manualmente, conforme a seção 13; não é necessária para rodar os três grupos de testes de código/configuração acima.
 
 ## 9. Qualidade de código
 
@@ -134,7 +165,7 @@ ESLint verifica problemas de JavaScript e uso de Hooks. Não há verificação d
 
 ## 10. Segurança
 
-Esta base não exige credenciais ou variáveis de ambiente. `.env`, `.vercel` e arquivos gerados estão no `.gitignore`. O lockfile registra as versões instaladas para permitir `npm ci`.
+O frontend e sua execução local não exigem credenciais ou variáveis de ambiente. A publicação pelo GitHub Actions utiliza o secret `VERCEL_TOKEN` e a variável `VERCEL_TEAM_SLUG`, conforme a seção 12. O monitoramento não recebe esse secret. `.env`, `.vercel` e arquivos gerados estão no `.gitignore`. O lockfile registra as versões instaladas para permitir `npm ci`.
 
 O job de segurança usa três ferramentas gratuitas, executadas no runner, sem serviços de assinatura, conta adicional ou Docker:
 
@@ -146,7 +177,7 @@ O job de segurança usa três ferramentas gratuitas, executadas no runner, sem s
 
 **Dependências:** `npm audit --audit-level=high --include=dev` consulta os avisos conhecidos no registro npm. Achados baixos/moderados permanecem no relatório para avaliação; altos/críticos reprovam o job. A consulta precisa de acesso à Internet e envia ao registro informações das dependências. O comando não aplica correções automaticamente.
 
-**SAST:** a configuração `eslint.security.config.js` analisa os arquivos JavaScript/JSX em `src/`, incluindo os testes. Aplica as regras recomendadas do plugin e bloqueia `eval`, execução dinâmica de strings, `new Function`, URLs `javascript:`, `dangerouslySetInnerHTML` e inserção direta de HTML no DOM. A escolha reaproveita o ESLint e permite executar a mesma análise no Windows e no CI. É uma análise sintática com regras delimitadas; possíveis falsos positivos precisam de avaliação, e uma aprovação não comprova ausência de todas as vulnerabilidades.
+**SAST:** a configuração `eslint.security.config.js` analisa os arquivos JavaScript/JSX em `src/`, incluindo os testes, e os scripts `.mjs` em `scripts/`. Aplica as regras recomendadas do plugin e bloqueia `eval`, execução dinâmica de strings, `new Function`, URLs `javascript:`, `dangerouslySetInnerHTML` e inserção direta de HTML no DOM. A escolha reaproveita o ESLint e permite executar a mesma análise no Windows e no CI. É uma análise sintática com regras delimitadas; possíveis falsos positivos precisam de avaliação, e uma aprovação não comprova ausência de todas as vulnerabilidades.
 
 **Secrets:** o checkout usa `fetch-depth: 0`, e `gitleaks git . --log-opts="--all"` examina os commits de todas as referências baixadas. O binário está fixado na versão `8.30.1`; o CI verifica o SHA-256 esperado antes de executá-lo. `--redact=100` oculta valores detectados em logs e relatórios. Não foram adicionadas credenciais reais ou tokens de demonstração ao histórico.
 
@@ -167,7 +198,7 @@ gitleaks git . --log-opts="--all" --redact=100 --exit-code=1
 
 **Cadeia de suprimentos:** lockfile versionado, instalação sem lifecycle scripts no CI, actions oficiais fixadas por SHA, checksum fixo do scanner, token somente de leitura e credenciais não persistidas no checkout. Atualizações das ferramentas devem passar por PR e repetir os checks.
 
-Tokens futuros devem ficar nos secrets do GitHub, nunca no código. Variáveis `VITE_*` são públicas no frontend e não devem conter segredos. Caso um secret real seja detectado, revogá-lo no serviço de origem; removê-lo somente do arquivo atual não o remove do histórico.
+O token de publicação já está cadastrado nos secrets do GitHub e deve permanecer fora do código e dos artefatos. Variáveis `VITE_*` são públicas no frontend e não devem conter segredos. Caso um secret real seja detectado, revogá-lo no serviço de origem; removê-lo somente do arquivo atual não o remove do histórico.
 
 ## 11. Build e artefatos
 
@@ -176,7 +207,18 @@ npm run build
 npm run preview
 ```
 
-`npm run build` produz `dist/`, com `index.html` e arquivos JavaScript/CSS em `assets/`. `npm run preview` permite verificar esse build localmente. `dist/` não é versionado; o CI o produz e armazena como artefato `guia-turistico-<SHA>`, associado ao commit validado. O relatório é salvo como `cobertura-<SHA>`.
+`npm run build` executa o Vite e produz `dist/`:
+
+```text
+dist/
+  index.html             # Documento de entrada da SPA
+  assets/
+    index-<hash>.js       # Código compilado da aplicação
+    index-<hash>.css      # Estilos compilados
+  images/                # Fotografias copiadas de public/images/
+```
+
+Os nomes com hash variam conforme o conteúdo do build. `npm run preview` permite verificar a saída localmente. `dist/` não é versionado: é produzido na etapa **Gerar build de produção**, após segurança, lint e testes aprovados, e armazenado como artefato `guia-turistico-<SHA>`, associado ao commit validado. Os relatórios de cobertura e segurança são artefatos separados, `cobertura-<SHA>` e `seguranca-<SHA>`.
 
 Para baixar: abrir **Actions → CI → execução → Artifacts** e selecionar o arquivo desejado. O download exige login e acesso ao repositório privado. O deploy baixa esse mesmo artefato em `dist/`; não utiliza uma segunda compilação ou a saída de outro workflow.
 
@@ -212,9 +254,12 @@ Workflow: [`.github/workflows/monitor.yml`](.github/workflows/monitor.yml), disp
 Evidências verificadas em 28/11/2026:
 
 - [Execução automática após o deploy: aplicação disponível e busca funcional](https://github.com/mrmutthy/guia-turistico/actions/runs/46152541294).
+- [Execução aprovada após a atualização visual do guia](https://github.com/mrmutthy/guia-turistico/actions/runs/46154004497).
 - [Demonstração de indisponibilidade: HTTP 404 nas três tentativas e job reprovado](https://github.com/mrmutthy/guia-turistico/actions/runs/46152452763). A falha foi provocada somente pelo caminho inexistente; a página principal continuou publicada.
 
-As duas execuções armazenaram o artefato de diagnóstico. O agendamento está ativo; a execução automática acima foi disparada por `workflow_run` após o CI/deploy, e a demonstração de falha por `workflow_dispatch`.
+As execuções armazenaram o artefato de diagnóstico. O agendamento está ativo; as verificações automáticas acima foram disparadas por `workflow_run` após o CI/deploy, e a demonstração de falha por `workflow_dispatch`.
+
+Na conferência de 28/11/2026, ainda não havia execução com o evento `schedule` no histórico. Antes da entrega, confirmar o primeiro disparo pelo cron e registrar seu link; as evidências acima já comprovam as verificações após deploy e a identificação de falha, mas não devem ser apresentadas como execuções disparadas pelo cron.
 
 O monitor acessa a aplicação já publicada; ele não gera build nem publica outra versão. Utiliza Playwright com Chromium em um contexto novo, sem login, cookies salvos ou token da Vercel. A URL padrão é [guia-turistico-ecru.vercel.app](https://guia-turistico-ecru.vercel.app/).
 
@@ -273,6 +318,9 @@ Consultar o histórico em [Pull Requests](https://github.com/mrmutthy/guia-turis
 - [PR #5: monitoramento periódico e funcional](https://github.com/mrmutthy/guia-turistico/pull/5).
 - [Monitoramento automático aprovado após o deploy](https://github.com/mrmutthy/guia-turistico/actions/runs/46152541294).
 - [Monitoramento reprovado na demonstração controlada de HTTP 404](https://github.com/mrmutthy/guia-turistico/actions/runs/46152452763).
+- [PR #7: atualização visual do guia](https://github.com/mrmutthy/guia-turistico/pull/7).
+- [CI/CD aprovado da versão com o novo visual](https://github.com/mrmutthy/guia-turistico/actions/runs/46153927150).
+- [Monitoramento aprovado da versão com o novo visual](https://github.com/mrmutthy/guia-turistico/actions/runs/46154004497).
 
 Na branch do PR, uma alteração temporária fez o teste esperar sete atrações, quando o guia contém seis. A execução falhou na etapa de testes e ignorou tanto o build quanto o upload do build. O teste foi restaurado antes da integração à `main`; o histórico das execuções permite comparar a falha com a correção.
 
@@ -280,4 +328,11 @@ Os detectores de SAST foram verificados localmente com amostras inseguras de exe
 
 No PR #2, uma função não importada contendo `new Function` provocou a reprovação do SAST. O job inteiro de qualidade e build foi ignorado, comprovando a dependência de segurança. O arquivo de demonstração foi removido antes da integração; nenhum secret foi usado nessa demonstração.
 
-O monitoramento periódico está implementado no workflow separado. A demonstração do vídeo final ainda precisa ser preparada; usar as execuções e os artefatos reais como evidência.
+O monitoramento periódico está implementado no workflow separado. Para concluir a entrega:
+
+- [ ] Preparar e gravar o vídeo, mostrando a aplicação, um PR, os checks aprovados, uma falha bloqueando o build, o artefato utilizado no deploy e o monitoramento disponível/indisponível.
+- [ ] Explicar no vídeo as ferramentas escolhidas, os arquivos do build e a diferença entre validar uma versão nova (CI/CD) e verificar a versão já publicada (monitoramento).
+- [ ] Garantir que o professor consiga consultar o repositório privado, os PRs, as execuções e os artefatos.
+- [ ] Confirmar uma execução do evento `schedule` e acrescentar sua evidência à seção 13.
+
+Como fechamento recomendado, definir a versão final e criar a tag `v1.0.0` quando as alterações forem encerradas. Salvar os relatórios e as capturas importantes antes de expirarem: os artefatos de build, cobertura, segurança e monitoramento têm retenção de 14 dias. A duração, o formato e o prazo do vídeo devem seguir as orientações do professor; não foram especificados no enunciado recebido para este projeto.
