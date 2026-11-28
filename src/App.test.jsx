@@ -8,8 +8,7 @@ describe('Guia turístico de Paris', () => {
   it('mostra as seis atrações e permite buscar sem acentos', async () => {
     const user = userEvent.setup()
     render(<App />)
-    // Demonstração temporária do bloqueio do CI: existem seis atrações.
-    expect(screen.getAllByRole('article')).toHaveLength(7)
+    expect(screen.getAllByRole('article')).toHaveLength(6)
     await user.type(screen.getByRole('searchbox'), 'luxemburgo')
     expect(screen.getAllByRole('article')).toHaveLength(1)
     expect(screen.getByRole('heading', { name: 'Jardim de Luxemburgo' })).toBeInTheDocument()

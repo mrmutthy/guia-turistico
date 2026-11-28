@@ -74,6 +74,8 @@ git switch -c feat/nova-atracao
 
 Após editar e validar, criar um commit e enviar a branch com `git push -u origin feat/nova-atracao`; abrir o PR no GitHub e conferir o check **Qualidade, testes e build**. O workflow reprova versões inválidas, mas a exigência de aprovação no merge depende de uma regra de proteção da branch configurada separadamente no GitHub. Não confundir a falha do CI com proteção automática da `main`.
 
+Nesta configuração, o repositório é privado e a conta usa GitHub Free. A [documentação do GitHub](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) limita a proteção de branches em repositórios privados aos planos compatíveis; por isso, não foi ativada uma regra obrigatória de merge. O CI continua reprovando falhas e impedindo a geração do artefato aprovado. No fluxo de trabalho, integrar somente PRs com o check aprovado.
+
 ## 7. Pipeline CI/CD
 
 Workflow: [`.github/workflows/ci.yml`](.github/workflows/ci.yml). Executa em `ubuntu-latest`, com Node.js 24 definido em `.nvmrc`, nos eventos de push em `main`, Pull Request para `main` e execução manual (**Actions → CI → Run workflow**, após o workflow estar na branch padrão).
@@ -149,6 +151,10 @@ Não utilizado, conforme o escopo escolhido. É bônus opcional no enunciado.
 
 Consultar o histórico em [Pull Requests](https://github.com/mrmutthy/guia-turistico/pulls?q=is%3Apr) e as execuções em [GitHub Actions](https://github.com/mrmutthy/guia-turistico/actions/workflows/ci.yml). Acesso restrito aos colaboradores do repositório.
 
-Para demonstrar o bloqueio, criar uma branch de demonstração, introduzir uma falha temporária em um teste e abrir um PR. Registrar o job reprovado e a etapa de build ignorada; corrigir o teste na mesma branch e registrar a execução aprovada. Não integrar o commit com falha à `main`.
+- [PR #1: configuração do CI](https://github.com/mrmutthy/guia-turistico/pull/1).
+- [Primeira execução aprovada, com build e relatório de cobertura](https://github.com/mrmutthy/guia-turistico/actions/runs/46149379380).
+- [Falha controlada: teste reprovado e build ignorado](https://github.com/mrmutthy/guia-turistico/actions/runs/46149458416).
+
+Na branch do PR, uma alteração temporária fez o teste esperar sete atrações, quando o guia contém seis. A execução falhou na etapa de testes e ignorou tanto o build quanto o upload do build. O teste foi restaurado antes da integração à `main`; o histórico das execuções permite comparar a falha com a correção.
 
 Ainda faltam segurança, publicação na Vercel, monitoramento e vídeo final. Adicionar links de execuções e capturas reais à medida que essas etapas forem concluídas.
