@@ -72,7 +72,7 @@ git pull --ff-only
 git switch -c feat/nova-atracao
 ```
 
-Após editar e validar, criar um commit e enviar a branch com `git push -u origin feat/nova-atracao`; abrir o PR no GitHub e conferir o check **Qualidade, testes e build**. O workflow reprova versões inválidas, mas a exigência de aprovação no merge depende de uma regra de proteção da branch configurada separadamente no GitHub. Não confundir a falha do CI com proteção automática da `main`.
+Após editar e validar, criar um commit e enviar a branch com `git push -u origin feat/nova-atracao`; abrir o PR no GitHub e conferir os checks **Segurança das dependências, código e secrets** e **Qualidade, testes e build**. O workflow reprova versões inválidas, mas a exigência de aprovação no merge depende de uma regra de proteção da branch configurada separadamente no GitHub. Não confundir a falha do CI com proteção automática da `main`.
 
 Nesta configuração, o repositório é privado e a conta usa GitHub Free. A [documentação do GitHub](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) limita a proteção de branches em repositórios privados aos planos compatíveis; por isso, não foi ativada uma regra obrigatória de merge. O CI continua reprovando falhas e impedindo a geração do artefato aprovado. No fluxo de trabalho, integrar somente PRs com o check aprovado.
 
@@ -83,10 +83,12 @@ Workflow: [`.github/workflows/ci.yml`](.github/workflows/ci.yml). Executa em `ub
 Fluxo implementado:
 
 ```text
-Commit/PR → npm ci → ESLint → Testes + cobertura ≥ 80% → Build → Artefatos
+Commit/PR → Dependências + SAST + Secrets → Lint → Testes + cobertura ≥ 80% → Build → Artefatos
 ```
 
-- `npm ci` instala exatamente as versões do lockfile e falha se ele estiver incompatível com `package.json`.
+- O job `security` instala as dependências com `npm ci --ignore-scripts`, verifica dependências, executa SAST e procura secrets no histórico Git.
+- O job `quality-and-build` depende de `security` com `needs: security`. Uma falha de segurança impede o início do job de qualidade e build.
+- `npm ci --ignore-scripts` instala as versões do lockfile, falha se ele estiver incompatível com `package.json` e não executa scripts de instalação das dependências.
 - `npm run lint -- --max-warnings=0` reprova erros e avisos de lint.
 - `npm run test:coverage` reprova testes com falha ou cobertura abaixo do limite.
 - `npm run build` gera `dist/` somente após as validações anteriores.
@@ -95,7 +97,7 @@ Commit/PR → npm ci → ESLint → Testes + cobertura ≥ 80% → Build → Art
 
 As actions oficiais estão fixadas por SHA de commit, com a versão documentada ao lado. O token do job tem apenas `contents: read`; não são necessários secrets pessoais para este CI. O checkout não mantém credenciais de escrita.
 
-**Ainda pendentes:** verificações específicas de segurança, deploy na Vercel e monitoramento. O deploy de produção deverá depender do sucesso das validações; este workflow ainda não publica a aplicação.
+**Ainda pendentes:** deploy na Vercel e monitoramento. O deploy de produção deverá depender do sucesso das validações; este workflow ainda não publica a aplicação.
 
 ## 8. Testes automatizados
 
@@ -120,7 +122,38 @@ ESLint verifica problemas de JavaScript e uso de Hooks. Não há verificação d
 
 Esta base não exige credenciais ou variáveis de ambiente. `.env`, `.vercel` e arquivos gerados estão no `.gitignore`. O lockfile registra as versões instaladas para permitir `npm ci`.
 
-**Pendente:** análise automatizada de dependências, SAST, secret scanning e práticas de segurança da cadeia de suprimentos no pipeline. Tokens futuros devem ficar nos secrets do GitHub, nunca no código. Variáveis `VITE_*` são públicas no frontend e não devem conter segredos.
+O job de segurança usa três ferramentas gratuitas, executadas no runner, sem serviços de assinatura, conta adicional ou Docker:
+
+| Verificação | Ferramenta e justificativa | Critério de reprovação |
+| --- | --- | --- |
+| Dependências (SCA) | [`npm audit`](https://docs.npmjs.com/cli/commands/npm-audit/), integrado ao gerenciador já utilizado; inclui dependências de desenvolvimento | Vulnerabilidade alta/crítica ou erro na consulta ao registro |
+| Código (SAST) | ESLint com [`eslint-plugin-security`](https://github.com/eslint-community/eslint-plugin-security) e regras adicionais para JavaScript/React; analisa a árvore sintática sem executar a aplicação | Qualquer aviso ou erro nas regras de segurança |
+| Secrets | CLI do [`Gitleaks`](https://github.com/gitleaks/gitleaks), executada diretamente para analisar o histórico Git completo | Qualquer possível secret detectado ou erro de execução |
+
+**Dependências:** `npm audit --audit-level=high --include=dev` consulta os avisos conhecidos no registro npm. Achados baixos/moderados permanecem no relatório para avaliação; altos/críticos reprovam o job. A consulta precisa de acesso à Internet e envia ao registro informações das dependências. O comando não aplica correções automaticamente.
+
+**SAST:** a configuração `eslint.security.config.js` analisa os arquivos JavaScript/JSX em `src/`, incluindo os testes. Aplica as regras recomendadas do plugin e bloqueia `eval`, execução dinâmica de strings, `new Function`, URLs `javascript:`, `dangerouslySetInnerHTML` e inserção direta de HTML no DOM. A escolha reaproveita o ESLint e permite executar a mesma análise no Windows e no CI. É uma análise sintática com regras delimitadas; possíveis falsos positivos precisam de avaliação, e uma aprovação não comprova ausência de todas as vulnerabilidades.
+
+**Secrets:** o checkout usa `fetch-depth: 0`, e `gitleaks git . --log-opts="--all"` examina os commits de todas as referências baixadas. O binário está fixado na versão `8.30.1`; o CI verifica o SHA-256 esperado antes de executá-lo. `--redact=100` oculta valores detectados em logs e relatórios. Não foram adicionadas credenciais reais ou tokens de demonstração ao histórico.
+
+**Relatórios:** o artefato `seguranca-<SHA>` guarda `npm-audit.json`, `sast.json` e `gitleaks.json` por 14 dias. Em caso de falha, são armazenados os relatórios que chegaram a ser gerados; as etapas seguintes não executam. Os detalhes podem ser consultados em **Actions → execução → Artifacts**. A detecção reprova o CI e bloqueia o build aprovado, respeitando a limitação de proteção de merge explicada na seção 6.
+
+Para reproduzir as verificações de dependências e código no Windows:
+
+```powershell
+npm.cmd run security:dependencies
+npm.cmd run security:code
+```
+
+O Gitleaks é uma CLI separada, instalada automaticamente pelo workflow; não precisa ser instalado no PC para o CI funcionar. Se instalado localmente na mesma versão:
+
+```powershell
+gitleaks git . --log-opts="--all" --redact=100 --exit-code=1
+```
+
+**Cadeia de suprimentos:** lockfile versionado, instalação sem lifecycle scripts no CI, actions oficiais fixadas por SHA, checksum fixo do scanner, token somente de leitura e credenciais não persistidas no checkout. Atualizações das ferramentas devem passar por PR e repetir os checks.
+
+Tokens futuros devem ficar nos secrets do GitHub, nunca no código. Variáveis `VITE_*` são públicas no frontend e não devem conter segredos. Caso um secret real seja detectado, revogá-lo no serviço de origem; removê-lo somente do arquivo atual não o remove do histórico.
 
 ## 11. Build e artefatos
 
@@ -157,4 +190,6 @@ Consultar o histórico em [Pull Requests](https://github.com/mrmutthy/guia-turis
 
 Na branch do PR, uma alteração temporária fez o teste esperar sete atrações, quando o guia contém seis. A execução falhou na etapa de testes e ignorou tanto o build quanto o upload do build. O teste foi restaurado antes da integração à `main`; o histórico das execuções permite comparar a falha com a correção.
 
-Ainda faltam segurança, publicação na Vercel, monitoramento e vídeo final. Adicionar links de execuções e capturas reais à medida que essas etapas forem concluídas.
+Os detectores de SAST foram verificados localmente com amostras inseguras de execução dinâmica, HTML e regex; uma amostra React segura foi aprovada. O Gitleaks também reprovou uma amostra sintética criada fora do repositório, sem uso de credenciais reais.
+
+Ainda faltam publicação na Vercel, monitoramento e vídeo final. Adicionar links de execuções e capturas reais à medida que essas etapas forem concluídas.
