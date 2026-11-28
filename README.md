@@ -60,6 +60,14 @@ src/
 
 Para adicionar um lugar, inclua um objeto em `src/data/attractions.json` com um `id` exclusivo. As categorias e contagens são calculadas a partir dos dados.
 
+### Interface e fotografias
+
+O visual usa azul profundo e coral, títulos com fonte serifada do sistema, capa fotográfica e cartões com imagens locais. `App.jsx` gerencia os filtros/favoritos; `components/GuidePage.jsx` compõe a página, `AttractionCard.jsx` apresenta cada atração e `Icon.jsx` reúne os ícones em SVG. O CSS possui layouts para computador, tablet e celular, foco visível e respeito à preferência de movimento reduzido.
+
+As imagens são servidas por `public/images/`, sem depender de carregamento em um domínio externo. A capa é de Chris Karidis / Unsplash, sob a licença Unsplash; as fotos das atrações são do Wikimedia Commons, com autores, fontes e licenças em `src/data/photo-credits.json`. Os créditos também podem ser consultados no rodapé da aplicação. As imagens são apresentadas com recorte de enquadramento por CSS, e as licenças individuais permanecem indicadas.
+
+Busca, categorias, detalhes, mapas e favoritos mantêm o mesmo funcionamento; os elementos consultados pelo monitor de produção foram preservados. O build com as fotografias também é verificado contra o limite de 4 MiB do payload inline de deploy.
+
 ## 6. Estratégia de branches e versionamento
 
 Repositório: [mrmutthy/guia-turistico](https://github.com/mrmutthy/guia-turistico). O acesso é privado nesta etapa; conceder acesso ao professor quando necessário.
