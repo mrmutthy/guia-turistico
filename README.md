@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/mrmutthy/guia-turistico/actions/workflows/ci.yml/badge.svg)](https://github.com/mrmutthy/guia-turistico/actions/workflows/ci.yml)
 
+**Aplicação publicada:** [Explora Paris](https://guia-turistico-ecru.vercel.app/).
+
 Guia turístico de Paris, França, desenvolvido como uma Single Page Application (SPA) para o trabalho de Integração Contínua. A aplicação tem interface simples, dados locais, testes e um pipeline de CI. Sem TypeScript, backend ou Docker.
 
 ## 1. Sobre o projeto
@@ -101,7 +103,7 @@ As actions oficiais estão fixadas por SHA de commit, com a versão documentada 
 
 O job `deploy` depende de `quality-and-build`, que depende de `security`. Executa somente em push na `main` ou execução manual na `main`; Pull Requests validam o código e não publicam. Baixa o artefato `guia-turistico-<SHA>` desta execução e envia os arquivos à API da Vercel, sem outro build. A credencial de publicação só é disponibilizada à etapa de deploy.
 
-**Configuração externa necessária para a primeira publicação:** autenticação da Vercel e secret `VERCEL_TOKEN` no GitHub. Sem essa credencial, o deploy falha com uma mensagem explícita. O monitoramento periódico será acrescentado depois da publicação.
+**Configuração externa concluída:** equipe da Vercel identificada por `VERCEL_TEAM_SLUG` e credencial cadastrada como secret `VERCEL_TOKEN` no GitHub. Sem essa credencial, o deploy falha com uma mensagem explícita. O monitoramento periódico será acrescentado na próxima etapa.
 
 ## 8. Testes automatizados
 
@@ -193,7 +195,7 @@ O script só envia arquivos dentro de `dist/`, rejeita links simbólicos e limit
 
 O SAST também cobre `scripts/*.mjs`. Há exceções pontuais documentadas para operações de arquivos cujos caminhos são gerados pelo build, pelo runner ou pelos próprios testes; as demais regras permanecem ativas.
 
-**Situação desta etapa:** código preparado; a primeira publicação depende do cadastro do token e da execução do workflow na `main`. A aplicação usa uma página com âncoras, sem rotas que exijam regras adicionais de reescrita. O acesso público e a URL final devem ser conferidos após o primeiro deploy.
+**Publicado em 28/11/2026:** [guia-turistico-ecru.vercel.app](https://guia-turistico-ecru.vercel.app/). A [primeira execução completa de CI/CD](https://github.com/mrmutthy/guia-turistico/actions/runs/46151666228) aprovou segurança, qualidade/testes/build e publicação. Foram verificados acesso HTTP 200 sem autenticação, carregamento dos arquivos JavaScript/CSS e funcionamento da busca no navegador. A aplicação usa uma página com âncoras, sem rotas que exijam regras adicionais de reescrita.
 
 ## 13. Monitoramento e observabilidade
 
@@ -212,6 +214,8 @@ Consultar o histórico em [Pull Requests](https://github.com/mrmutthy/guia-turis
 - [Falha controlada: teste reprovado e build ignorado](https://github.com/mrmutthy/guia-turistico/actions/runs/46149458416).
 - [PR #2: verificações de segurança](https://github.com/mrmutthy/guia-turistico/pull/2).
 - [Falha controlada de SAST: job de build bloqueado](https://github.com/mrmutthy/guia-turistico/actions/runs/46150189288).
+- [PR #3: integração do deploy na Vercel](https://github.com/mrmutthy/guia-turistico/pull/3).
+- [Execução completa aprovada, incluindo o deploy na Vercel](https://github.com/mrmutthy/guia-turistico/actions/runs/46151666228).
 
 Na branch do PR, uma alteração temporária fez o teste esperar sete atrações, quando o guia contém seis. A execução falhou na etapa de testes e ignorou tanto o build quanto o upload do build. O teste foi restaurado antes da integração à `main`; o histórico das execuções permite comparar a falha com a correção.
 
@@ -219,4 +223,4 @@ Os detectores de SAST foram verificados localmente com amostras inseguras de exe
 
 No PR #2, uma função não importada contendo `new Function` provocou a reprovação do SAST. O job inteiro de qualidade e build foi ignorado, comprovando a dependência de segurança. O arquivo de demonstração foi removido antes da integração; nenhum secret foi usado nessa demonstração.
 
-Ainda faltam publicação na Vercel, monitoramento e vídeo final. Adicionar links de execuções e capturas reais à medida que essas etapas forem concluídas.
+Ainda faltam monitoramento periódico e vídeo final. Adicionar links de execuções e capturas reais à medida que essas etapas forem concluídas.
